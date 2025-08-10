@@ -1,0 +1,227 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Best GPU Value in Australia — AU$/Perf Bars</title>
+<style>
+  :root {
+    --bg:#0f1420;
+    --card:#141b2b;
+    --card-2:#0c1324;
+    --fg:#eef3ff;
+    --muted:#a9b3c9;
+    --green:#1AA260;
+    --amber:#FFC043;
+    --red:#E45757;
+    --blue:#5db1ff;
+  }
+  body { background: var(--bg); color: var(--fg); font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif; margin: 0; padding: 24px; }
+  h1 { margin: 0 0 6px 0; font-size: 22px; letter-spacing: .2px; }
+  .explain { background: var(--card); border:1px solid #1f2843; border-radius:14px; padding:14px 16px; margin-bottom:16px; line-height:1.5; }
+  .wrap { display: grid; grid-template-columns: 320px 1fr; gap: 16px; }
+  .panel { background: var(--card); border: 1px solid #1f2843; border-radius: 14px; padding: 16px; }
+  .controls { display: grid; gap: 14px; }
+  .section-title { font-size: 13px; color: var(--muted); letter-spacing: .3px; margin-bottom: 6px; text-transform: uppercase; }
+  .toggle { display: inline-flex; background: var(--card-2); border: 1px solid #22305c; border-radius: 10px; padding: 4px; gap: 6px; justify-content:center; }
+  .toggle button { border: none; outline: none; background: transparent; color: var(--fg); padding: 10px 18px; border-radius: 8px; font-weight: 800; font-size: 16px; cursor: pointer; }
+  .toggle button.active { background: var(--green); color: #fff; }
+  .brand { display:flex; gap:8px; flex-wrap:wrap; }
+  .chip { background: var(--card-2); border:1px solid #22305c; color: var(--fg); border-radius: 999px; padding: 6px 10px; font-size: 13px; cursor:pointer; }
+  .chip.active { border-color: var(--blue); box-shadow: 0 0 0 2px rgba(93,177,255,.15) inset; }
+  .slider-box { background: var(--card-2); border:1px solid #22305c; border-radius: 10px; padding: 10px 12px; }
+  .slider-box input[type=range] { width: 100%; }
+  .hint { color: var(--muted); font-size: 12px; }
+  .chart-card { background: var(--card); border: 1px solid #1f2843; border-radius: 14px; padding: 16px; }
+  .legend { display:flex; gap:12px; align-items:center; color: var(--muted); font-size: 12px; margin-top:6px; }
+  .dot { width:10px; height:10px; border-radius:999px; display:inline-block; }
+  a.gpulink { color: var(--blue); text-decoration: none; font-weight: 900; }
+  a.gpulink:hover { text-decoration: underline; }
+  .row { display:flex; align-items:center; gap:10px; margin:8px 0; }
+  .name { width: 280px; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .barbox { flex:1; background:#0b1a30; border-radius: 10px; position: relative; height: 26px; border:1px solid #1c2a4f; }
+  .fill { position:absolute; top:0; left:0; height:100%; border-radius: 10px; }
+  .label { position:absolute; right:10px; top:50%; transform:translateY(-50%); font-weight:800; font-size:12px; color:#eef3ff; text-shadow: 0 1px 0 rgba(0,0,0,.6); }
+  .hover { position:fixed; pointer-events:none; background:#0d1221; border:1px solid #27355f; padding:10px 12px; color:#eef3ff; border-radius:10px; font-size:12px; display:none; box-shadow:0 10px 28px rgba(0,0,0,.35);}
+</style>
+</head>
+<body>
+  <h1>Best GPU Value in Australia — Aug 2025</h1>
+  <div class="explain">
+    <div>🧭 <b>How to read this:</b></div>
+    <ul style="margin:8px 0 0 18px; padding:0;">
+      <li><b>Bars show AU$ per performance point (Price ÷ Perf).</b> <b>Shorter</b> bars = <b>better value</b>; <b>longer</b> = worse.</li>
+      <li>Sorted from <b>best → worst</b> by the same AU$/Perf number printed inside each bar.</li>
+      <li>Toggle for <b>RAW</b> (native raster) vs <b>UPSCALED</b> (DLSS/FSR). Bars use a <b>single fixed scale</b> across both modes.</li>
+      <li>Colours: 🟩 best third, 🟨 middle, 🟥 worst (based on AU$/Perf in the current filtered view).</li>
+      <li>Click any <b style="color:#5db1ff;">blue GPU name</b> to open the retailer listing used for pricing.</li>
+    </ul>
+  </div>
+
+  <div class="wrap">
+    <div class="panel">
+      <div class="controls">
+        <div>
+          <div class="section-title">Mode</div>
+          <div class="toggle" id="modeToggle">
+            <button class="active" data-mode="raw">RAW</button>
+            <button data-mode="up">UPSCALED</button>
+          </div>
+        </div>
+        <div>
+          <div class="section-title">Brand</div>
+          <div class="brand" id="brandChips">
+            <div class="chip active" data-brand="All">All 🔁</div>
+            <div class="chip" data-brand="NVIDIA">NVIDIA 🟩</div>
+            <div class="chip" data-brand="AMD">AMD 🟥</div>
+          </div>
+        </div>
+        <div>
+          <div class="section-title">Max Budget</div>
+          <div class="slider-box">
+            <input type="range" id="maxBudget" min="400" max="5000" step="50" value="5000" />
+            <div class="hint">Showing cards ≤ <b>A$5,000</b>. Adjust to hide pricey GPUs.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="chart-card">
+      <div id="chart"></div>
+      <div class="legend">
+        <span class="dot" style="background:var(--green)"></span> Best value
+        <span class="dot" style="background:var(--amber)"></span> Mid
+        <span class="dot" style="background:var(--red)"></span> Poor value
+      </div>
+    </div>
+  </div>
+
+  <div class="hover" id="hover"></div>
+
+<script>
+  const DATA = [{"GPU": "RX 7900 XT", "Brand": "AMD", "Price": 1049, "RawPerf": 145, "UpscaledPerf": 239.25, "Link": "https://www.scorptec.com.au/product/graphics-cards/amd/119183-rx-79tmbabf9"}, {"GPU": "RTX 5070", "Brand": "NVIDIA", "Price": 899, "RawPerf": 110, "UpscaledPerf": 191.4, "Link": "https://www.mwave.com.au/graphics-cards/geforce-rtx-5070"}, {"GPU": "RX 9070", "Brand": "AMD", "Price": 1049, "RawPerf": 135, "UpscaledPerf": 222.75, "Link": "https://www.scorptec.com.au/product/graphics-cards/radeonrx9070"}, {"GPU": "RX 9070 XT", "Brand": "AMD", "Price": 1299, "RawPerf": 160, "UpscaledPerf": 264.0, "Link": "https://www.scorptec.com.au/product/graphics-cards/radeonrx9070xt"}, {"GPU": "RTX 4070 SUPER", "Brand": "NVIDIA", "Price": 999, "RawPerf": 100, "UpscaledPerf": 165.0, "Link": "https://www.scorptec.com.au/product/graphics-cards/geforcertx4070super"}, {"GPU": "RX 9080", "Brand": "AMD", "Price": 1899, "RawPerf": 190, "UpscaledPerf": 313.5, "Link": ""}, {"GPU": "RTX 5060", "Brand": "NVIDIA", "Price": 529, "RawPerf": 50, "UpscaledPerf": 87.0, "Link": "https://www.mwave.com.au/graphics-cards/geforce-rtx-5060"}, {"GPU": "RTX 4070", "Brand": "NVIDIA", "Price": 929, "RawPerf": 88, "UpscaledPerf": 145.2, "Link": "https://www.mwave.com.au/graphics-cards/geforce-rtx-4070"}, {"GPU": "RTX 5070 Ti", "Brand": "NVIDIA", "Price": 1399, "RawPerf": 125, "UpscaledPerf": 217.5, "Link": "https://www.mwave.com.au/graphics-cards/geforce-rtx-5070-ti"}, {"GPU": "RX 9080 XT", "Brand": "AMD", "Price": 2299, "RawPerf": 205, "UpscaledPerf": 338.25, "Link": ""}, {"GPU": "RTX 5060 Ti", "Brand": "NVIDIA", "Price": 799, "RawPerf": 65, "UpscaledPerf": 113.1, "Link": "https://www.mwave.com.au/graphics-cards/geforce-rtx-5060-ti"}, {"GPU": "RTX 4060", "Brand": "NVIDIA", "Price": 485, "RawPerf": 40, "UpscaledPerf": 66.0, "Link": "https://www.mwave.com.au/graphics-cards/geforce-rtx-4060"}, {"GPU": "RTX 4080 SUPER", "Brand": "NVIDIA", "Price": 1699, "RawPerf": 140, "UpscaledPerf": 231.0, "Link": "https://www.mwave.com.au/product/gigabyte-geforce-rtx-4080-super-aero-oc-16gb-video-card-ac75505"}, {"GPU": "RTX 5080", "Brand": "NVIDIA", "Price": 1999, "RawPerf": 150, "UpscaledPerf": 261.0, "Link": "https://www.mwave.com.au/graphics-cards/geforce-rtx-5080"}, {"GPU": "RTX 4060 Ti", "Brand": "NVIDIA", "Price": 649, "RawPerf": 50, "UpscaledPerf": 82.5, "Link": "https://www.mwave.com.au/product/asus-dual-geforce-rtx-4060-ti-oc-8gb-video-card-ac75512"}, {"GPU": "RTX 5050", "Brand": "NVIDIA", "Price": 449, "RawPerf": 30, "UpscaledPerf": 52.2, "Link": "https://www.mwave.com.au/graphics-cards/geforce-rtx-5050"}, {"GPU": "RTX 5090", "Brand": "NVIDIA", "Price": 4699, "RawPerf": 220, "UpscaledPerf": 383.0, "Link": "https://www.ple.com.au/Categories/1411/Graphics-Cards/Nvidia-GeForce/RTX50-Series/RTX-5090"}, {"GPU": "RTX 4090", "Brand": "NVIDIA", "Price": 4699, "RawPerf": 185, "UpscaledPerf": 305.25, "Link": "https://www.mwave.com.au/product/asus-geforce-rtx-4090-rog-strix-oc-24gb-video-card-ac57622"}];
+
+  // State and elements (declare ONCE)
+  const state = { mode: 'raw', brand: 'All', maxBudget: 5000 };
+  const chartEl = document.getElementById('chart');
+  const hover = document.getElementById('hover');
+  const maxBudgetEl = document.getElementById('maxBudget');
+  const budgetHint = document.querySelector('.slider-box .hint');
+  const modeToggle = document.getElementById('modeToggle');
+  const brandChips = document.getElementById('brandChips');
+
+  // AU$/Perf function (lower is better)
+  function dollarsPerPerf(item, mode) {
+    const perf = mode === 'raw' ? item.RawPerf : item.UpscaledPerf;
+    return item.Price / perf;
+  }
+
+  // Fixed global max (worst AU$/perf) for bar width across BOTH modes
+  const allAUperPerf = [];
+  DATA.forEach(d => { allAUperPerf.push(dollarsPerPerf(d, 'raw')); allAUperPerf.push(dollarsPerPerf(d, 'up')); });
+  const globalMaxAUperPerf = Math.max(...allAUperPerf);
+  const maxWidth = 760;
+
+  function colorTertile(values, x) {
+    const sorted = [...values].sort((a,b)=>a-b); // low=good to high=bad
+    const q1 = sorted[Math.floor(sorted.length/3)];
+    const q2 = sorted[Math.floor((2*sorted.length)/3)];
+    if (x <= q1) return 'var(--green)';
+    if (x <= q2) return 'var(--amber)';
+    return 'var(--red)';
+  }
+
+  function render() {
+    chartEl.innerHTML = '';
+
+    let filtered = DATA.filter(d => (state.brand==='All' || d.Brand===state.brand) && d.Price <= state.maxBudget);
+    if (filtered.length === 0) { chartEl.innerHTML = '<div class="hint">No GPUs match your filters.</div>'; return; }
+
+    // Sort by AU$/perf best → worst
+    filtered.sort((a,b) => dollarsPerPerf(a, state.mode) - dollarsPerPerf(b, state.mode));
+    const currentAU = filtered.map(d => dollarsPerPerf(d, state.mode));
+
+    filtered.forEach(d => {
+      const row = document.createElement('div');
+      row.className = 'row';
+
+      const name = document.createElement('div');
+      name.className = 'name';
+      name.innerHTML = d.Link ? `<a class="gpulink" href="${d.Link}" target="_blank" rel="noopener">${d.GPU}</a>`
+                              : `<span style="font-weight:900;color:#9fd1ff;">${d.GPU}</span> <span style="color:#7d8fb3">(N/A)</span>`;
+      row.appendChild(name);
+
+      const box = document.createElement('div');
+      box.className = 'barbox';
+
+      const fill = document.createElement('div');
+      fill.className = 'fill';
+
+      const auPerPerf = dollarsPerPerf(d, state.mode); // higher = worse
+      // Map AU$/perf linearly to width (worst AU$/perf reaches full width)
+      const width = Math.max(4, (auPerPerf / globalMaxAUperPerf) * maxWidth);
+      fill.style.width = width + 'px';
+
+      // Colour by tertiles (lower AU$/perf is greener)
+      fill.style.background = colorTertile(currentAU, auPerPerf);
+      box.appendChild(fill);
+
+      const label = document.createElement('div');
+      label.className = 'label';
+      label.textContent = `${auPerPerf.toFixed(2)}  •  $${d.Price.toLocaleString()}`;
+      box.appendChild(label);
+
+      // Hover
+      box.addEventListener('mousemove', (e) => {
+        hover.style.display = 'block';
+        hover.style.left = (e.pageX + 12) + 'px';
+        hover.style.top = (e.pageY + 12) + 'px';
+        hover.innerHTML = `
+          <div style="font-weight:800; font-size:13px; margin-bottom:6px;">${d.GPU}</div>
+          <div>Brand: <b>${d.Brand}</b></div>
+          <div>Price: <b>$${d.Price.toLocaleString()}</b></div>
+          <div>Raw Perf: <b>${d.RawPerf}</b></div>
+          <div>Upscaled Perf: <b>${d.UpscaledPerf}</b></div>
+          <div>AU$/Perf (${
+            state.mode==='raw'?'Raw':'Upscaled'
+          }): <b>${auPerPerf.toFixed(2)}</b></div>
+        `;
+      });
+      box.addEventListener('mouseleave', () => hover.style.display='none');
+
+      row.appendChild(box);
+      chartEl.appendChild(row);
+    });
+  }
+
+  // Event wiring (no duplicate consts)
+  modeToggle.addEventListener('click', (e) => {
+    if (e.target.tagName !== 'BUTTON') return;
+    modeToggle.querySelectorAll('button').forEach(b => b.classList.remove('active'));
+    e.target.classList.add('active');
+    state.mode = e.target.dataset.mode;
+    render();
+  });
+
+  brandChips.addEventListener('click', (e) => {
+    const chip = e.target.closest('.chip');
+    if (!chip) return;
+    brandChips.querySelectorAll('.chip').forEach(c => c.classList.remove('active'));
+    chip.classList.add('active');
+    state.brand = chip.dataset.brand;
+    render();
+  });
+
+  maxBudgetEl.addEventListener('input', (e) => {
+    const v = parseInt(e.target.value, 10);
+    state.maxBudget = v;
+    budgetHint.innerHTML = `Showing cards ≤ <b>A$${v.toLocaleString()}</b>. Adjust to hide pricey GPUs.`;
+    render();
+  });
+
+  // First paint
+  render();
+</script>
+</body>
+</html>
